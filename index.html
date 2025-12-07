@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flashcard Belajar (Input Teks Langsung)</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --secondary: #06b6d4;
+            --bg: #f8fafc;
+            --card-bg: #ffffff;
+            --text: #0f172a;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start; /* Ubah ke flex-start agar konten tidak terlalu memanjang */
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            color: var(--text);
+        }
+
+        h1 { margin-bottom: 5px; color: var(--primary); }
+        p.subtitle { margin-bottom: 20px; color: #64748b; font-size: 0.95rem; }
+
+        /* Input Area */
+        .input-section {
+            width: 100%;
+            max-width: 700px;
+            padding: 20px;
+            background: #ffffff;
+            border-radius: 12px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+            margin-bottom: 25px;
+        }
+
+        .input-section h2 {
+            font-size: 1.1rem;
+            color: var(--primary);
+            margin-top: 0;
+            border-bottom: 1px solid #e2e8f0;
+            padding-bottom: 8px;
+            margin-bottom: 15px;
+        }
+
+        textarea {
+            width: 100%;
+            height: 150px;
+            padding: 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            resize: vertical;
+            font-family: monospace;
+            font-size: 0.9rem;
+            box-sizing: border-box;
+        }
+
+        .input-controls {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+            align-items: center;
+        }
+
+        .input-controls button {
+            padding: 8px 15px;
+            background-color: var(--secondary);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: background-color 0.2s;
+        }
+
+        .input-controls button:hover {
+            background-color: #0891b2;
+        }
+
+        /* File Upload */
+        .file-upload-container {
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px dashed #e2e8f0;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        input[type="file"] { display: none; }
+        .custom-file-upload {
+            border: 2px dashed #93c5fd;
+            display: inline-block;
+            padding: 8px 15px;
+            cursor: pointer;
+            border-radius: 6px;
+            color: var(--primary);
+            font-weight: 600;
+            background: #f0f9ff;
+            transition: all 0.3s;
+            font-size: 0.9rem;
+        }
+        .custom-file-upload:hover { background-color: #e0f2fe; }
+        
+        /* Flashcard Area (tetap sama) */
+        .scene {
+            width: 100%;
+            max-width: 600px;
+            height: 400px;
+            perspective: 1000px;
+            margin-bottom: 20px;
+            display: none;
+        }
+        .card {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transition: transform 0.6s;
+            transform-style: preserve-3d;
+            cursor: pointer;
+            border-radius: 16px;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+        }
+        .card.is-flipped { transform: rotateY(180deg); }
+        .card__face {
+            position: absolute; width: 100%; height: 100%; backface-visibility: hidden;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            padding: 25px; box-sizing: border-box; border-radius: 16px; text-align: center;
+            background: var(--card-bg); overflow-y: auto;
+        }
+        .card__face--front { border: 2px solid #e2e8f0; }
+        .card__face--back {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white; transform: rotateY(180deg);
+        }
+        .question-text { font-size: 1.3rem; font-weight: 600; line-height: 1.4; }
+        .label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1px; opacity: 0.7; margin-bottom: 15px; }
+        .answer-text { font-size: 1.6rem; font-weight: bold; margin-bottom: 15px; }
+        .explanation-text { font-size: 0.95rem; line-height: 1.5; background: rgba(0,0,0,0.2); padding: 12px; border-radius: 8px; width: 100%; }
+
+        /* Controls */
+        .controls { display: none; gap: 15px; align-items: center; }
+        .controls button {
+            background: white; border: 1px solid #cbd5e1; padding: 10px 20px;
+            border-radius: 8px; cursor: pointer; font-weight: 600;
+        }
+        .controls button:hover { background-color: #f1f5f9; }
+        .hint { font-size: 0.8rem; color: #94a3b8; }
+
+    </style>
+</head>
+<body>
+
+    <h1>🚀 Belajar Cepat & Fleksibel</h1>
+    <p class="subtitle">Format data harus: **soal | jawaban | penjelasan**</p>
+
+    <div class="input-section">
+        <h2>Pilihan 1: Input Teks Langsung (Copy-Paste)</h2>
+        <textarea id="textInput" placeholder="Paste data soalmu di sini. Pisahkan dengan | (pipa). Contoh: Siapa penemu lampu?|Edison|Thomas Alva Edison."></textarea>
+        <div class="input-controls">
+            <button id="loadTextBtn">Muat Data dari Teks</button>
+            <span class="hint">Langsung muat data tanpa upload file.</span>
+        </div>
+        
+        <h2>Pilihan 2: Upload File</h2>
+        <div class="file-upload-container">
+            <label for="csvFile" class="custom-file-upload">
+                📂 Pilih File (.csv / .txt)
+            </label>
+            <input type="file" id="csvFile">
+            <div id="fileName" class="hint">Belum ada file dipilih</div>
+        </div>
+    </div>
+    <div class="scene" id="cardScene">
+        <div class="card" id="flashcard">
+            <div class="card__face card__face--front">
+                <div class="label">Pertanyaan</div>
+                <div class="question-text" id="question">?</div>
+                <div class="hint">(Klik kartu untuk melihat jawaban)</div>
+            </div>
+            <div class="card__face card__face--back">
+                <div class="label">Jawaban</div>
+                <div class="answer-text" id="answer">...</div>
+                <div class="explanation-text" id="explanation">...</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="controls" id="controls">
+        <button id="prevBtn">← Sebelumnya</button>
+        <div style="font-weight: bold; color: #475569;" id="progress">0 / 0</div>
+        <button id="nextBtn">Selanjutnya →</button>
+    </div>
+
+    <script>
+        let cards = [];
+        let currentIndex = 0;
+
+        const fileInput = document.getElementById('csvFile');
+        const textInput = document.getElementById('textInput');
+        const loadTextBtn = document.getElementById('loadTextBtn');
+        const cardScene = document.getElementById('cardScene');
+        const controls = document.getElementById('controls');
+        const flashcard = document.getElementById('flashcard');
+        const fileNameDisplay = document.getElementById('fileName');
+        const questionEl = document.getElementById('question');
+        const answerEl = document.getElementById('answer');
+        const explanationEl = document.getElementById('explanation');
+        const progressEl = document.getElementById('progress');
+
+        // --- FUNGSI UTAMA PARSING ---
+        function parseContent(text) {
+            const lines = text.split('\n');
+            cards = [];
+            
+            for (let i = 0; i < lines.length; i++) {
+                const line = lines[i].trim();
+                
+                // Abaikan baris kosong atau baris header (misal: soal|jawaban|penjelasan)
+                if (!line || line.toLowerCase().startsWith('soal|jawaban')) continue;
+
+                const parts = line.split('|'); 
+                
+                if (parts.length >= 2) {
+                    cards.push({
+                        question: parts[0].trim(),
+                        answer: parts[1].trim(),
+                        explanation: parts[2] ? parts[2].trim() : "Tidak ada penjelasan."
+                    });
+                }
+            }
+
+            if (cards.length > 0) {
+                currentIndex = 0;
+                showCard(currentIndex);
+                cardScene.style.display = 'block';
+                controls.style.display = 'flex';
+                flashcard.classList.remove('is-flipped');
+            } else {
+                alert("Data tidak valid atau tidak ditemukan. Pastikan formatnya 'soal|jawaban|penjelasan'!");
+            }
+        }
+        
+        // --- EVENT LISTENERS ---
+
+        // 1. Dari Tombol Muat Teks Langsung
+        loadTextBtn.addEventListener('click', () => {
+            const text = textInput.value;
+            if (text) {
+                parseContent(text);
+                fileNameDisplay.textContent = "Data dimuat dari kolom Teks.";
+            } else {
+                alert("Kolom teks masih kosong!");
+            }
+        });
+
+        // 2. Dari Input File (Tetap dipertahankan)
+        fileInput.addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            fileNameDisplay.textContent = "File: " + file.name;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                parseContent(e.target.result);
+            };
+            reader.readAsText(file);
+        });
+        
+        // 3. Menampilkan Kartu
+        function showCard(index) {
+            questionEl.textContent = cards[index].question;
+            answerEl.textContent = cards[index].answer;
+            explanationEl.textContent = cards[index].explanation;
+            progressEl.textContent = `${index + 1} / ${cards.length}`;
+        }
+
+        // 4. Interaksi (Flip & Navigasi)
+        flashcard.addEventListener('click', () => flashcard.classList.toggle('is-flipped'));
+
+        document.getElementById('nextBtn').addEventListener('click', () => {
+            if (currentIndex < cards.length - 1) {
+                flashcard.classList.remove('is-flipped');
+                setTimeout(() => { currentIndex++; showCard(currentIndex); }, 300);
+            } else { alert("Selesai! Kamu sudah menyelesaikan semua kartu!"); }
+        });
+
+        document.getElementById('prevBtn').addEventListener('click', () => {
+            if (currentIndex > 0) {
+                flashcard.classList.remove('is-flipped');
+                setTimeout(() => { currentIndex--; showCard(currentIndex); }, 300);
+            }
+        });
+    </script>
+</body>
+  </html>
+  
